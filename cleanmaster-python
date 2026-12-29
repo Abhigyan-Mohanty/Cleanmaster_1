@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Cleanmaster_1: find and remove what clogs up a Linux PC. Run without arguments for the interface."""
+import argparse
+import curses
+import locale
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+sys.dont_write_bytecode = True
+import catalog
+import engine
+import tui
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--dry-run", action="store_true", help="go through everything but change nothing")
+    p.add_argument("--report", action="store_true", help="print what could be cleaned and exit")
+    p.add_argument("--root", default=engine.HOME, help="folder for tabs 2 to 6")
+    p.add_argument("--mode", type=int, choices=range(1, 6), default=3, help="risk mode to start in (default 3)")
+    a = p.parse_args()
+    if os.getuid() == 0:
+        sys.exit("Run this as yourself, without sudo. It asks for your password only for the steps that need it.")
+    if a.report:
+        items = []
+        catalog.scan(items.append)
+        for i in sorted(items, key=lambda i: -(i.size or 0)):
+            if i.level < a.mode:
+                print(f"{engine.human(i.size):>8}  {'in use' if i.busy else catalog.LEVELS[i.level]:<7} {i.group}: {i.name}")
+        return
+    root = os.path.realpath(a.root)
+    if not os.path.isdir(root):
+        sys.exit(f"{a.root} is not a folder")
+    locale.setlocale(locale.LC_ALL, "")
+    app = tui.App(root, a.dry_run)
+    app.mode = a.mode
+    curses.wrapper(app.main)
+
+
+if __name__ == "__main__":
+    main()

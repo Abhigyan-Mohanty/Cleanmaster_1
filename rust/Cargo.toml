@@ -1,0 +1,23 @@
+[package]
+name = "cleanmaster"
+version = "1.0.0"
+edition = "2021"
+description = "Find and remove what clogs up a Linux PC"
+publish = false
+
+[dependencies]
+blake3 = "1"
+crossterm = "0.29"
+libc = "0.2"
+rayon = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+unicode-width = "0.2"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
